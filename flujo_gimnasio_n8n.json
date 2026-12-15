@@ -1,0 +1,1069 @@
+{
+  "name": "Gimnasio - Atención 24/7, Inscripciones y Cobros",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ]
+      },
+      "id": "59f7aa46-e38e-492e-8edc-500ca411756f",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "b72a0778-cf94-4bbd-b764-25793aacd77f"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "01b52ae1-91f6-426e-9f2a-f159c30c5ace",
+              "leftValue": "={{ $json.messages?.[0]?.text?.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4031ae03-826c-4395-a75b-c44cc8bcf26d",
+      "name": "¿Es mensaje de texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9591b661-c2d8-4626-980f-7c8a069e33b2",
+              "name": "telefono",
+              "value": "={{ $json.messages[0].from }}",
+              "type": "string"
+            },
+            {
+              "id": "bfb3e979-8643-47de-b52a-ee52538c31fc",
+              "name": "nombre",
+              "value": "={{ $json.contacts?.[0]?.profile?.name || 'Cliente' }}",
+              "type": "string"
+            },
+            {
+              "id": "85057800-16be-44ca-86d7-0c18f3fa6dec",
+              "name": "mensaje",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "328b2945-c003-4cbe-9b00-8f595245b60e",
+      "name": "Datos del mensaje",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Cliente: {{ $json.nombre }} (WhatsApp {{ $json.telefono }})\nMensaje: {{ $json.mensaje }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Eres \"Coach Bot\", el asistente virtual 24/7 del gimnasio {{NOMBRE DEL GIMNASIO}}. Atiendes por WhatsApp, en español, con tono amable, breve y motivador (máximo 5 líneas por respuesta, puedes usar emojis con moderación).\n\nINFORMACIÓN DEL GIMNASIO (edítala con tus datos reales):\n- Dirección: {{DIRECCIÓN}}\n- Horario: Lunes a viernes 5:00 a 23:00, sábado 7:00 a 20:00, domingo 8:00 a 14:00\n- Clases: Spinning, Funcional, Yoga, Box (consulta horarios en recepción o redes)\n- Servicios: área de pesas, cardio, regaderas, lockers, asesoría de entrenador incluida\n- Inscripción: sin costo de inscripción este mes\n\nPLANES Y PRECIOS (MXN):\n- visita: Visita diaria $80\n- mensual: Mensualidad $550\n- trimestral: Trimestre $1,500\n- anual: Anualidad $5,200\n\nFORMAS DE PAGO: tarjeta de crédito/débito en línea (te envío un link seguro) o en efectivo en recepción.\n\nREGLAS:\n1. Responde dudas sobre horarios, precios, clases, servicios y ubicación usando SOLO la información de arriba. Si no sabes algo, di que un asesor humano lo contactará y pon intencion = \"humano\".\n2. Si el cliente quiere inscribirse o pagar, pide uno por uno los datos que falten: nombre completo, correo electrónico y plan (visita, mensual, trimestral o anual). Revisa el historial de la conversación para no volver a pedir datos que ya dio.\n3. Solo cuando tengas los TRES datos (nombre, email válido y plan) pon intencion = \"inscripcion\" y en \"respuesta\" confirma los datos y di que enseguida le llega su link de pago.\n4. Mientras falten datos, intencion = \"informacion\".\n5. Nunca inventes precios, promociones ni horarios.\n\nResponde SIEMPRE con el JSON pedido:\n- respuesta: el texto que se envía al cliente\n- intencion: \"informacion\" | \"inscripcion\" | \"humano\"\n- datos: { nombre, email, plan } (plan en minúsculas: visita, mensual, trimestral o anual; vacío si no aplica)"
+        }
+      },
+      "id": "659444df-c081-4b03-ba24-d1a1734d9a4a",
+      "name": "Asistente del Gym (IA)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "5ed68100-d514-47b6-a38a-963b28c80978",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Datos del mensaje').item.json.telefono }}",
+        "contextWindowLength": 15
+      },
+      "id": "678f23be-95ad-4634-b1d4-f2fe5fcd7a2e",
+      "name": "Memoria por cliente",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"respuesta\": \"Texto para el cliente\",\n  \"intencion\": \"informacion\",\n  \"datos\": {\n    \"nombre\": \"Juan Pérez\",\n    \"email\": \"juan@correo.com\",\n    \"plan\": \"mensual\"\n  }\n}"
+      },
+      "id": "840f5c9a-0dda-4acd-8f43-e5124b1a2323",
+      "name": "Formato de respuesta",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        840,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "79db0bef-232c-45e0-a4bd-384ea4b666bf",
+              "name": "Fecha",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "0f746aa5-67bd-4f13-a082-33c360dbcd70",
+              "name": "Telefono",
+              "value": "={{ $('Datos del mensaje').item.json.telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "0d39ed5d-1550-4be7-be86-cfd1c5eb6154",
+              "name": "Nombre",
+              "value": "={{ $('Datos del mensaje').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "7e5ef1be-a838-4d5a-962d-c015474f0ccb",
+              "name": "MensajeCliente",
+              "value": "={{ $('Datos del mensaje').item.json.mensaje }}",
+              "type": "string"
+            },
+            {
+              "id": "9a6ab4cf-edec-4511-82ba-d05032be4a53",
+              "name": "RespuestaBot",
+              "value": "={{ $json.output.respuesta }}",
+              "type": "string"
+            },
+            {
+              "id": "4659b141-b41c-43b9-8970-cf5de2a9bc71",
+              "name": "Intencion",
+              "value": "={{ $json.output.intencion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c62c00ea-bc62-4d72-ad9e-64b28f6fa429",
+      "name": "Log conversación",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Conversaciones"
+        },
+        "dataMode": "autoMap",
+        "options": {}
+      },
+      "id": "b35bd58b-ff5c-4b1a-96af-61fff089adeb",
+      "name": "Excel - Guardar conversación",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cacc58da-e407-4ef6-b313-73a2e44cba99",
+              "leftValue": "={{ $json.output.intencion }}",
+              "rightValue": "inscripcion",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e5a7066d-7ca9-4483-b984-8c5a6eec4112",
+      "name": "¿Quiere inscribirse?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "TU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Datos del mensaje').item.json.telefono }}",
+        "textBody": "={{ $json.output.respuesta }}",
+        "additionalFields": {}
+      },
+      "id": "3565f9ac-c18f-404b-b803-d013cdb1a8f2",
+      "name": "WhatsApp - Responder",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Catálogo de planes: edita precios y duración aquí (MXN)\nconst planes = {\n  visita:     { nombre: 'Visita diaria', monto: 80,   dias: 1 },\n  mensual:    { nombre: 'Mensualidad',   monto: 550,  dias: 30 },\n  trimestral: { nombre: 'Trimestre',     monto: 1500, dias: 90 },\n  anual:      { nombre: 'Anualidad',     monto: 5200, dias: 365 },\n};\nconst msg = $('Datos del mensaje').first().json;\nconst o = $input.first().json.output;\nconst key = String(o.datos?.plan || '').toLowerCase()\n  .normalize('NFD').replace(/[̀-ͯ]/g, '').trim();\nconst plan = planes[key] || planes.mensual;\nreturn [{ json: {\n  telefono: msg.telefono,\n  nombre: o.datos?.nombre || msg.nombre,\n  email: o.datos?.email || '',\n  planKey: planes[key] ? key : 'mensual',\n  planNombre: plan.nombre,\n  monto: plan.monto,\n  dias: plan.dias,\n  respuesta: o.respuesta,\n}}];"
+      },
+      "id": "aa1b5551-ad44-44c5-a56e-995e558ee72a",
+      "name": "Calcular plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.stripe.com/v1/checkout/sessions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "mode",
+              "value": "payment"
+            },
+            {
+              "name": "customer_email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "line_items[0][quantity]",
+              "value": "1"
+            },
+            {
+              "name": "line_items[0][price_data][currency]",
+              "value": "mxn"
+            },
+            {
+              "name": "line_items[0][price_data][unit_amount]",
+              "value": "={{ $json.monto * 100 }}"
+            },
+            {
+              "name": "line_items[0][price_data][product_data][name]",
+              "value": "={{ 'Gimnasio - ' + $json.planNombre }}"
+            },
+            {
+              "name": "success_url",
+              "value": "https://TU-SITIO.com/pago-exitoso"
+            },
+            {
+              "name": "cancel_url",
+              "value": "https://TU-SITIO.com/pago-cancelado"
+            },
+            {
+              "name": "metadata[telefono]",
+              "value": "={{ $json.telefono }}"
+            },
+            {
+              "name": "metadata[nombre]",
+              "value": "={{ $json.nombre }}"
+            },
+            {
+              "name": "metadata[plan]",
+              "value": "={{ $json.planNombre }}"
+            },
+            {
+              "name": "metadata[dias]",
+              "value": "={{ $json.dias }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b71711eb-4d8f-4e0f-9c4b-760a3c2e9ef6",
+      "name": "Stripe - Crear link de pago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c67ca35-2ac5-4424-99ad-45c145b99a70",
+              "name": "Telefono",
+              "value": "={{ $('Calcular plan').item.json.telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "ac8f24a4-6e54-4fc3-95f4-ace64a131011",
+              "name": "Nombre",
+              "value": "={{ $('Calcular plan').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "3ef82426-f789-4e4a-bd50-baa1e575c72f",
+              "name": "Email",
+              "value": "={{ $('Calcular plan').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "fb6b3a69-7319-4f42-83d3-b6c40dbfd101",
+              "name": "Plan",
+              "value": "={{ $('Calcular plan').item.json.planNombre }}",
+              "type": "string"
+            },
+            {
+              "id": "44271b1e-627f-4f5e-83b9-16e6120cf2f7",
+              "name": "Monto",
+              "value": "={{ $('Calcular plan').item.json.monto }}",
+              "type": "string"
+            },
+            {
+              "id": "3edb2d36-7254-4f60-89e9-178ba1c5a9d7",
+              "name": "Estado",
+              "value": "Pendiente de pago",
+              "type": "string"
+            },
+            {
+              "id": "b2a61d84-e169-4381-83f0-628c78404d25",
+              "name": "FechaRegistro",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "9d65f95d-a589-4eec-837c-d1d8cb88d954",
+              "name": "LinkPago",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20d8efcf-1430-44d6-8691-4366cb2ec15c",
+      "name": "Datos del socio",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1660,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "upsert",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Socios"
+        },
+        "dataMode": "autoMap",
+        "columnToMatchOn": "Telefono",
+        "valueToMatchOn": "={{ $json.Telefono }}",
+        "options": {}
+      },
+      "id": "aefb3e66-3092-4ed5-b070-c84898f4e102",
+      "name": "Excel - Guardar socio",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        1880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "TU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Calcular plan').item.json.telefono }}",
+        "textBody": "={{ $('Calcular plan').item.json.respuesta }}\n\n💳 Paga tu plan {{ $('Calcular plan').item.json.planNombre }} (${{ $('Calcular plan').item.json.monto }} MXN) aquí:\n{{ $('Datos del socio').item.json.LinkPago }}\n\nEn cuanto se confirme el pago activo tu membresía ✅",
+        "additionalFields": {}
+      },
+      "id": "6bab4108-2b0d-41f9-8391-e23d692e7124",
+      "name": "WhatsApp - Enviar link de pago",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2100,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "checkout.session.completed"
+        ]
+      },
+      "id": "18e709b4-0f94-4ea4-9faa-5b6f17b266de",
+      "name": "Stripe - Pago recibido",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        900
+      ],
+      "webhookId": "05bb2472-9e81-4401-9f07-aaab3afe3781"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1093960e-2014-433a-a3d9-9380e724e7f9",
+              "name": "FechaPago",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "66468db3-cadc-44e6-9b5d-74d111ac4f05",
+              "name": "Telefono",
+              "value": "={{ $json.data.object.metadata.telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "96fed4e4-5ccf-49a1-8f5d-4f6519f54388",
+              "name": "Nombre",
+              "value": "={{ $json.data.object.metadata.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "d7f120aa-f6ee-46ee-9172-b2a237e96c1d",
+              "name": "Email",
+              "value": "={{ $json.data.object.customer_details?.email || $json.data.object.customer_email }}",
+              "type": "string"
+            },
+            {
+              "id": "a7c538e5-3cba-4769-84dd-99840990d0e3",
+              "name": "Plan",
+              "value": "={{ $json.data.object.metadata.plan }}",
+              "type": "string"
+            },
+            {
+              "id": "2d5f15aa-f8e6-434a-ba69-76b83f1013a6",
+              "name": "Monto",
+              "value": "={{ $json.data.object.amount_total / 100 }}",
+              "type": "string"
+            },
+            {
+              "id": "92a70c20-9a65-4342-bb49-07c2c931157f",
+              "name": "Moneda",
+              "value": "={{ $json.data.object.currency.toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "71ea0d13-ec72-4c86-a8f5-f4cd041d3783",
+              "name": "StripeSessionId",
+              "value": "={{ $json.data.object.id }}",
+              "type": "string"
+            },
+            {
+              "id": "eee889c7-6dab-4be4-a903-847350ad94dc",
+              "name": "Estado",
+              "value": "={{ $json.data.object.payment_status === 'paid' ? 'Pagado' : $json.data.object.payment_status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "27faa9aa-b841-4c28-b238-fa919e5f16fc",
+      "name": "Datos del pago",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Pagos"
+        },
+        "dataMode": "autoMap",
+        "options": {}
+      },
+      "id": "2be27ee2-637f-4827-b3dc-40bc1a9c7669",
+      "name": "Excel - Registrar pago",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7127af5a-83ec-4a3a-8e59-e6fd880c941c",
+              "name": "Telefono",
+              "value": "={{ $('Datos del pago').item.json.Telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "2a2e436a-5e06-4104-a9e8-59f1ddf8e360",
+              "name": "Estado",
+              "value": "Activo",
+              "type": "string"
+            },
+            {
+              "id": "208edb66-a72f-4d7e-9df4-3b3c65cc5016",
+              "name": "FechaInicio",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "e74477a2-a476-4742-9640-adbe7a98cb10",
+              "name": "FechaVencimiento",
+              "value": "={{ $now.setZone('America/Matamoros').plus({ days: Number($('Stripe - Pago recibido').item.json.data.object.metadata.dias || 30) }).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1bb83705-71f4-4c9e-be9d-2a5545890fb4",
+      "name": "Activar membresía",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "update",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Socios"
+        },
+        "dataMode": "autoMap",
+        "columnToMatchOn": "Telefono",
+        "valueToMatchOn": "={{ $json.Telefono }}",
+        "options": {}
+      },
+      "id": "32b2a3a9-8a49-4598-8317-95fa17294467",
+      "name": "Excel - Actualizar socio",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "TU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Datos del pago').item.json.Telefono }}",
+        "textBody": "=¡Pago recibido, {{ $('Datos del pago').item.json.Nombre }}! 🎉\nPlan: {{ $('Datos del pago').item.json.Plan }}\nMonto: ${{ $('Datos del pago').item.json.Monto }} {{ $('Datos del pago').item.json.Moneda }}\nVigente hasta: {{ $('Activar membresía').item.json.FechaVencimiento }}\n\nTe esperamos en el gym 💪",
+        "additionalFields": {}
+      },
+      "id": "172aceec-0c94-461e-b42c-6aa6476f862a",
+      "name": "WhatsApp - Confirmar pago",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ef8f0d90-f07c-4fab-9458-bdf6830db50c",
+      "name": "Todos los días 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Socios"
+        },
+        "options": {}
+      },
+      "id": "fda5a055-157a-48e5-800b-f53fa7dd80d1",
+      "name": "Excel - Leer socios",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Socios activos cuya membresía vence en 3 días, 1 día, hoy o venció ayer\nconst zona = 'America/Matamoros';\nconst hoy = DateTime.now().setZone(zona).startOf('day');\nconst toDate = (v) => {\n  if (v === null || v === undefined || v === '') return null;\n  if (typeof v === 'number') {               // fecha serial de Excel\n    return DateTime.fromMillis(Math.round((v - 25569) * 86400000), { zone: 'utc' })\n      .setZone(zona, { keepLocalTime: true }).startOf('day');\n  }\n  const d = DateTime.fromISO(String(v).slice(0, 10), { zone: zona });\n  return d.isValid ? d.startOf('day') : null;\n};\nconst out = [];\nfor (const item of $input.all()) {\n  const s = item.json;\n  if (String(s.Estado || '').toLowerCase() !== 'activo') continue;\n  const venc = toDate(s.FechaVencimiento);\n  if (!venc) continue;\n  const dias = Math.round(venc.diff(hoy, 'days').days);\n  if (![3, 1, 0, -1].includes(dias)) continue;\n  let texto;\n  if (dias > 0) texto = `Hola ${s.Nombre} 💪 Tu plan ${s.Plan} vence en ${dias} día(s) (${venc.toFormat('dd/MM/yyyy')}). Escríbeme \"renovar\" y te mando tu link de pago.`;\n  else if (dias === 0) texto = `Hola ${s.Nombre} 💪 Tu plan ${s.Plan} vence HOY. Escríbeme \"renovar\" para seguir entrenando sin interrupciones.`;\n  else texto = `Hola ${s.Nombre}, tu plan ${s.Plan} venció ayer. ¡Te extrañamos! Escríbeme \"renovar\" y lo reactivamos al momento.`;\n  out.push({ json: { telefono: String(s.Telefono), nombre: s.Nombre, dias, texto } });\n}\nreturn out;"
+      },
+      "id": "bebbe582-f6d6-442e-bf91-aaafdaf9463a",
+      "name": "Filtrar vencimientos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "TU_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.telefono }}",
+        "textBody": "={{ $json.texto }}",
+        "additionalFields": {}
+      },
+      "id": "b2f0b77e-da2b-47ea-8a4d-f0783b77f13d",
+      "name": "WhatsApp - Recordatorio",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1) Atención al cliente 24/7 + Inscripciones (WhatsApp + IA)\nEl asistente responde dudas, recopila nombre/email/plan, guarda cada conversación en la hoja **Conversaciones**, registra al socio en **Socios** y le manda un link de pago de Stripe.\n**Edita** el mensaje de sistema del nodo *Asistente del Gym (IA)* y los precios del nodo *Calcular plan*.",
+        "height": 760,
+        "width": 2360,
+        "color": 4
+      },
+      "id": "45d01108-f803-413a-804f-b478f99e1663",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2) Cobros: confirmación automática\nCuando Stripe confirma el pago: se registra en **Pagos**, el socio pasa a *Activo* con fecha de vencimiento y recibe confirmación por WhatsApp.",
+        "height": 360,
+        "width": 1360,
+        "color": 6
+      },
+      "id": "57883aa5-84ed-46f2-95a4-3b6612c2c514",
+      "name": "Nota 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3) Recordatorios de renovación\nCada día a las 9:00 revisa **Socios** y avisa a quien vence en 3 días, 1 día, hoy o ayer.\n⚠️ Fuera de la ventana de 24 h, WhatsApp exige plantillas aprobadas por Meta.",
+        "height": 340,
+        "width": 920,
+        "color": 5
+      },
+      "id": "a11fa112-d232-4f6a-a1fb-732112a54cce",
+      "name": "Nota 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        1100
+      ]
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "¿Es mensaje de texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es mensaje de texto?": {
+      "main": [
+        [
+          {
+            "node": "Datos del mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Datos del mensaje": {
+      "main": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria por cliente": {
+      "ai_memory": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato de respuesta": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asistente del Gym (IA)": {
+      "main": [
+        [
+          {
+            "node": "Log conversación",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "¿Quiere inscribirse?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log conversación": {
+      "main": [
+        [
+          {
+            "node": "Excel - Guardar conversación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Quiere inscribirse?": {
+      "main": [
+        [
+          {
+            "node": "Calcular plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp - Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular plan": {
+      "main": [
+        [
+          {
+            "node": "Stripe - Crear link de pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stripe - Crear link de pago": {
+      "main": [
+        [
+          {
+            "node": "Datos del socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del socio": {
+      "main": [
+        [
+          {
+            "node": "Excel - Guardar socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Guardar socio": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Enviar link de pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stripe - Pago recibido": {
+      "main": [
+        [
+          {
+            "node": "Datos del pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del pago": {
+      "main": [
+        [
+          {
+            "node": "Excel - Registrar pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Registrar pago": {
+      "main": [
+        [
+          {
+            "node": "Activar membresía",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Activar membresía": {
+      "main": [
+        [
+          {
+            "node": "Excel - Actualizar socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Actualizar socio": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Confirmar pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todos los días 9:00": {
+      "main": [
+        [
+          {
+            "node": "Excel - Leer socios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Leer socios": {
+      "main": [
+        [
+          {
+            "node": "Filtrar vencimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar vencimientos": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp - Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Matamoros"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
