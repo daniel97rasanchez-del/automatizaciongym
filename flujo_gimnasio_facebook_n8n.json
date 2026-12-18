@@ -1,0 +1,1236 @@
+{
+  "name": "Gimnasio - Atención 24/7 (Facebook Messenger), Inscripciones y Cobros",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "facebook-gym",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5a740f2d-43ab-42e8-86ba-5ab85660012c",
+      "name": "Facebook - Verificar webhook (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -60
+      ],
+      "webhookId": "66e6c2b9-abe0-4c34-b32e-c35d63eea753"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "caa42e16-950f-46b5-9c59-bc76fa89aebc",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "MI_TOKEN_SECRETO_GYM",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e230525a-0035-4499-b372-3a592a2db32c",
+      "name": "¿Token correcto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "id": "da0fb042-a3aa-4e05-b617-b01eb58b76d7",
+      "name": "Responder challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Token inválido",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "bf3bad32-0f58-4e99-8e79-3bec34340142",
+      "name": "Rechazar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "facebook-gym",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "70d44330-dd7d-4ede-b189-54165d3bf9cd",
+      "name": "Facebook Messenger - Mensaje recibido",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "9c9b4fd7-dd70-4cbb-a947-ee4f039ebab1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a26ffae4-61e0-4f36-8021-d3d62bda998b",
+              "leftValue": "={{ $json.body.entry?.[0]?.messaging?.[0]?.message?.is_echo ? '' : ($json.body.entry?.[0]?.messaging?.[0]?.message?.text || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1df3be38-52a3-49e5-bc60-99c5bb21907b",
+      "name": "¿Es mensaje de texto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $json.body.entry[0].messaging[0].sender.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "first_name,last_name"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e82d37d0-4da1-4fd2-814b-a30dabc71303",
+      "name": "Facebook - Obtener nombre",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7dbed4ef-e87c-42c5-8c13-42d05164b1f1",
+              "name": "fbId",
+              "value": "={{ $('Facebook Messenger - Mensaje recibido').item.json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            },
+            {
+              "id": "881573af-c6a0-4165-826b-e94034efb002",
+              "name": "nombre",
+              "value": "={{ [$json.first_name, $json.last_name].filter(Boolean).join(' ') || 'Cliente' }}",
+              "type": "string"
+            },
+            {
+              "id": "26365801-4abf-4487-8960-13f6b9e819a6",
+              "name": "mensaje",
+              "value": "={{ $('Facebook Messenger - Mensaje recibido').item.json.body.entry[0].messaging[0].message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9818c896-33b1-44f4-a118-67454e6a0e82",
+      "name": "Datos del mensaje",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Cliente: {{ $json.nombre }} (Facebook ID {{ $json.fbId }})\nMensaje: {{ $json.mensaje }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Eres \"Coach Bot\", el asistente virtual 24/7 del gimnasio {{NOMBRE DEL GIMNASIO}}. Atiendes por Facebook Messenger, en español, con tono amable, breve y motivador (máximo 5 líneas por respuesta, puedes usar emojis con moderación).\n\nINFORMACIÓN DEL GIMNASIO (edítala con tus datos reales):\n- Dirección: {{DIRECCIÓN}}\n- Horario: Lunes a viernes 5:00 a 23:00, sábado 7:00 a 20:00, domingo 8:00 a 14:00\n- Clases: Spinning, Funcional, Yoga, Box (consulta horarios en recepción o redes)\n- Servicios: área de pesas, cardio, regaderas, lockers, asesoría de entrenador incluida\n- Inscripción: sin costo de inscripción este mes\n\nPLANES Y PRECIOS (MXN):\n- visita: Visita diaria $80\n- mensual: Mensualidad $550\n- trimestral: Trimestre $1,500\n- anual: Anualidad $5,200\n\nFORMAS DE PAGO: tarjeta de crédito/débito en línea (te envío un link seguro) o en efectivo en recepción.\n\nREGLAS:\n1. Responde dudas sobre horarios, precios, clases, servicios y ubicación usando SOLO la información de arriba. Si no sabes algo, di que un asesor humano lo contactará y pon intencion = \"humano\".\n2. Si el cliente quiere inscribirse o pagar, pide uno por uno los datos que falten: nombre completo, correo electrónico, teléfono y plan (visita, mensual, trimestral o anual). Revisa el historial de la conversación para no volver a pedir datos que ya dio.\n3. Solo cuando tengas nombre, email válido y plan (el teléfono es opcional) pon intencion = \"inscripcion\" y en \"respuesta\" confirma los datos y di que enseguida le llega su link de pago.\n4. Mientras falten datos, intencion = \"informacion\".\n5. Nunca inventes precios, promociones ni horarios.\n\nResponde SIEMPRE con el JSON pedido:\n- respuesta: el texto que se envía al cliente\n- intencion: \"informacion\" | \"inscripcion\" | \"humano\"\n- datos: { nombre, email, telefono, plan } (plan en minúsculas: visita, mensual, trimestral o anual; vacío si no aplica)"
+        }
+      },
+      "id": "68d5c1d4-4d67-4b21-8800-fd908410c0bb",
+      "name": "Asistente del Gym (IA)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "bca2efaa-57ea-4b6d-a6bd-54f566073dac",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Datos del mensaje').item.json.fbId }}",
+        "contextWindowLength": 15
+      },
+      "id": "0ceb54d8-70cf-4bd6-a6fe-b28057e345b0",
+      "name": "Memoria por cliente",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        700,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"respuesta\": \"Texto para el cliente\",\n  \"intencion\": \"informacion\",\n  \"datos\": {\n    \"nombre\": \"Juan Pérez\",\n    \"email\": \"juan@correo.com\",\n    \"telefono\": \"8681234567\",\n    \"plan\": \"mensual\"\n  }\n}"
+      },
+      "id": "61b6205c-82ad-41be-b6ca-54ea6ae0cea4",
+      "name": "Formato de respuesta",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        840,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5d0a2b4b-5158-40d0-b845-3a0b75d287e7",
+              "name": "Fecha",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "ad23aa81-fc8e-4c6a-9401-0940333fbd52",
+              "name": "FacebookID",
+              "value": "={{ $('Datos del mensaje').item.json.fbId }}",
+              "type": "string"
+            },
+            {
+              "id": "4d52a028-7f47-4ea8-9f0d-46c45c1fbdb3",
+              "name": "Nombre",
+              "value": "={{ $('Datos del mensaje').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "5c143e09-a177-427c-9fa5-ad2455a93241",
+              "name": "MensajeCliente",
+              "value": "={{ $('Datos del mensaje').item.json.mensaje }}",
+              "type": "string"
+            },
+            {
+              "id": "64018e19-0801-451c-b397-e415128a005c",
+              "name": "RespuestaBot",
+              "value": "={{ $json.output.respuesta }}",
+              "type": "string"
+            },
+            {
+              "id": "78a1871a-c954-43e6-96e8-a57ec72f0731",
+              "name": "Intencion",
+              "value": "={{ $json.output.intencion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0d59af89-5502-432f-b1be-c3c77d84d388",
+      "name": "Log conversación",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Conversaciones"
+        },
+        "dataMode": "autoMap",
+        "options": {}
+      },
+      "id": "615a13cd-c977-4428-b435-db264bdae5b2",
+      "name": "Excel - Guardar conversación",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        1220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "13abe521-f953-43f8-a147-6047fefbdb2c",
+              "leftValue": "={{ $json.output.intencion }}",
+              "rightValue": "inscripcion",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3b1628bc-7db4-43b6-a703-558523586f3c",
+      "name": "¿Quiere inscribirse?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/me/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: String($('Datos del mensaje').item.json.fbId) }, messaging_type: 'RESPONSE', message: { text: `${$json.output.respuesta}`.slice(0, 2000) } }) }}",
+        "options": {}
+      },
+      "id": "c1cd5eca-b109-4d48-b940-56b577eabc1e",
+      "name": "Messenger - Responder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Catálogo de planes: edita precios y duración aquí (MXN)\nconst planes = {\n  visita:     { nombre: 'Visita diaria', monto: 80,   dias: 1 },\n  mensual:    { nombre: 'Mensualidad',   monto: 550,  dias: 30 },\n  trimestral: { nombre: 'Trimestre',     monto: 1500, dias: 90 },\n  anual:      { nombre: 'Anualidad',     monto: 5200, dias: 365 },\n};\nconst msg = $('Datos del mensaje').first().json;\nconst o = $input.first().json.output;\nconst key = String(o.datos?.plan || '').toLowerCase()\n  .normalize('NFD').replace(/[̀-ͯ]/g, '').trim();\nconst plan = planes[key] || planes.mensual;\nreturn [{ json: {\n  fbId: msg.fbId,\n  telefono: o.datos?.telefono || '',\n  nombre: o.datos?.nombre || msg.nombre,\n  email: o.datos?.email || '',\n  planKey: planes[key] ? key : 'mensual',\n  planNombre: plan.nombre,\n  monto: plan.monto,\n  dias: plan.dias,\n  respuesta: o.respuesta,\n}}];"
+      },
+      "id": "da9a3eb2-b05b-4e2d-ab55-6b881b7dc28c",
+      "name": "Calcular plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.stripe.com/v1/checkout/sessions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "mode",
+              "value": "payment"
+            },
+            {
+              "name": "customer_email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "line_items[0][quantity]",
+              "value": "1"
+            },
+            {
+              "name": "line_items[0][price_data][currency]",
+              "value": "mxn"
+            },
+            {
+              "name": "line_items[0][price_data][unit_amount]",
+              "value": "={{ $json.monto * 100 }}"
+            },
+            {
+              "name": "line_items[0][price_data][product_data][name]",
+              "value": "={{ 'Gimnasio - ' + $json.planNombre }}"
+            },
+            {
+              "name": "success_url",
+              "value": "https://TU-SITIO.com/pago-exitoso"
+            },
+            {
+              "name": "cancel_url",
+              "value": "https://TU-SITIO.com/pago-cancelado"
+            },
+            {
+              "name": "metadata[facebook_id]",
+              "value": "={{ $json.fbId }}"
+            },
+            {
+              "name": "metadata[nombre]",
+              "value": "={{ $json.nombre }}"
+            },
+            {
+              "name": "metadata[plan]",
+              "value": "={{ $json.planNombre }}"
+            },
+            {
+              "name": "metadata[dias]",
+              "value": "={{ $json.dias }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "175dd5a7-81e9-4f89-ae2d-47d9660b0e4b",
+      "name": "Stripe - Crear link de pago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b7cfb6de-123c-4a47-b94f-3dde9c244e4f",
+              "name": "FacebookID",
+              "value": "={{ $('Calcular plan').item.json.fbId }}",
+              "type": "string"
+            },
+            {
+              "id": "0aa3dd63-ce29-4a52-b81b-637fdb56be96",
+              "name": "Telefono",
+              "value": "={{ $('Calcular plan').item.json.telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "18f0a51a-5b5a-4ab7-a105-4841b526f19a",
+              "name": "Nombre",
+              "value": "={{ $('Calcular plan').item.json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "5d50e808-2229-4c58-a687-53220aa3d8e8",
+              "name": "Email",
+              "value": "={{ $('Calcular plan').item.json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "42e87f4f-2f6c-43c5-8c9e-c43289148e7a",
+              "name": "Plan",
+              "value": "={{ $('Calcular plan').item.json.planNombre }}",
+              "type": "string"
+            },
+            {
+              "id": "97b2b008-6a26-46fc-bcf2-d777f70300a6",
+              "name": "Monto",
+              "value": "={{ $('Calcular plan').item.json.monto }}",
+              "type": "string"
+            },
+            {
+              "id": "53a4f856-2c8c-4914-a731-2e9c67bc67cd",
+              "name": "Estado",
+              "value": "Pendiente de pago",
+              "type": "string"
+            },
+            {
+              "id": "935f5fe8-8a5b-4b0b-ac16-8c0064690628",
+              "name": "FechaRegistro",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "a05bf3f0-131c-4a8d-9192-174f0ef3341c",
+              "name": "LinkPago",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8f15dbbe-c198-488b-a70b-40adb1aff83f",
+      "name": "Datos del socio",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1660,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "upsert",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Socios"
+        },
+        "dataMode": "autoMap",
+        "columnToMatchOn": "FacebookID",
+        "valueToMatchOn": "={{ $json.FacebookID }}",
+        "options": {}
+      },
+      "id": "3d3a965c-9a35-44b5-81f1-239a90c767f2",
+      "name": "Excel - Guardar socio",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        1880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/me/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: String($('Calcular plan').item.json.fbId) }, messaging_type: 'RESPONSE', message: { text: `${$('Calcular plan').item.json.respuesta}\\n\\n💳 Paga tu plan ${$('Calcular plan').item.json.planNombre} (\\$${$('Calcular plan').item.json.monto} MXN) aquí:\\n${$('Datos del socio').item.json.LinkPago}\\n\\nEn cuanto se confirme el pago activo tu membresía ✅`.slice(0, 2000) } }) }}",
+        "options": {}
+      },
+      "id": "1d07028d-d927-4510-89c5-f4c924bd3c0f",
+      "name": "Messenger - Enviar link de pago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2100,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "checkout.session.completed"
+        ]
+      },
+      "id": "2c98d587-24a5-4f97-95ab-03940b6ae248",
+      "name": "Stripe - Pago recibido",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        900
+      ],
+      "webhookId": "123f7fe6-6a45-4df6-8b4b-7bdd118c9c51"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "efe8c7d0-def7-407b-96c1-4b9679384b74",
+              "name": "FechaPago",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "2de10afd-e518-4da3-a70a-cd93fbe9bf68",
+              "name": "FacebookID",
+              "value": "={{ $json.data.object.metadata.facebook_id }}",
+              "type": "string"
+            },
+            {
+              "id": "1c04a8f5-b110-494d-92f8-48c550ab10b3",
+              "name": "Nombre",
+              "value": "={{ $json.data.object.metadata.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "767b5216-6205-462d-9683-38ee371fc578",
+              "name": "Email",
+              "value": "={{ $json.data.object.customer_details?.email || $json.data.object.customer_email }}",
+              "type": "string"
+            },
+            {
+              "id": "f3770a2b-cf79-4c72-8bed-19a696361b9d",
+              "name": "Plan",
+              "value": "={{ $json.data.object.metadata.plan }}",
+              "type": "string"
+            },
+            {
+              "id": "16182cd7-ceae-4a2b-83c3-b4b416e1e7cf",
+              "name": "Monto",
+              "value": "={{ $json.data.object.amount_total / 100 }}",
+              "type": "string"
+            },
+            {
+              "id": "cc28ca4d-b856-4e8e-81f0-c05a61f47976",
+              "name": "Moneda",
+              "value": "={{ $json.data.object.currency.toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "29af6e5c-9128-46e8-8136-7e6bad6565d2",
+              "name": "StripeSessionId",
+              "value": "={{ $json.data.object.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f78ab70d-8668-4602-ad28-90560171e91b",
+              "name": "Estado",
+              "value": "={{ $json.data.object.payment_status === 'paid' ? 'Pagado' : $json.data.object.payment_status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d1148e00-3f9a-44b9-94af-cac422578bf1",
+      "name": "Datos del pago",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Pagos"
+        },
+        "dataMode": "autoMap",
+        "options": {}
+      },
+      "id": "e2475d3a-a2bd-45b3-9d1b-32ac8d941cb2",
+      "name": "Excel - Registrar pago",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b22d633b-e910-4d41-846c-c2dfeca6edd1",
+              "name": "FacebookID",
+              "value": "={{ $('Datos del pago').item.json.FacebookID }}",
+              "type": "string"
+            },
+            {
+              "id": "5c644a18-1a95-45fc-bda0-b67dae13b44b",
+              "name": "Estado",
+              "value": "Activo",
+              "type": "string"
+            },
+            {
+              "id": "5aaae718-57ef-4037-b8f4-e71faa1cd4e2",
+              "name": "FechaInicio",
+              "value": "={{ $now.setZone('America/Matamoros').toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "9a947398-32ec-4e6e-95fb-a98267ee6ef6",
+              "name": "FechaVencimiento",
+              "value": "={{ $now.setZone('America/Matamoros').plus({ days: Number($('Stripe - Pago recibido').item.json.data.object.metadata.dias || 30) }).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cc13ae3c-3a92-4bc9-b070-f6b17fd5bab7",
+      "name": "Activar membresía",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "update",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Socios"
+        },
+        "dataMode": "autoMap",
+        "columnToMatchOn": "FacebookID",
+        "valueToMatchOn": "={{ $json.FacebookID }}",
+        "options": {}
+      },
+      "id": "729ca395-7029-456b-a2c5-bc79800d575c",
+      "name": "Excel - Actualizar socio",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/me/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: String($('Datos del pago').item.json.FacebookID) }, messaging_type: 'RESPONSE', message: { text: `¡Pago recibido, ${$('Datos del pago').item.json.Nombre}! 🎉\\nPlan: ${$('Datos del pago').item.json.Plan}\\nMonto: \\$${$('Datos del pago').item.json.Monto} ${$('Datos del pago').item.json.Moneda}\\nVigente hasta: ${$('Activar membresía').item.json.FechaVencimiento}\\n\\nTe esperamos en el gym 💪`.slice(0, 2000) } }) }}",
+        "options": {}
+      },
+      "id": "0f07a6bb-665f-43b3-ad7f-1e720c6bc8f4",
+      "name": "Messenger - Confirmar pago",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "72323b65-bb6f-4551-ab71-35760d916350",
+      "name": "Todos los días 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "readRows",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Gimnasio.xlsx"
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "Socios"
+        },
+        "options": {}
+      },
+      "id": "6b3c199a-3ba1-4b51-935d-13e94b35e37d",
+      "name": "Excel - Leer socios",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Socios activos cuya membresía vence en 3 días, 1 día, hoy o venció ayer\nconst zona = 'America/Matamoros';\nconst hoy = DateTime.now().setZone(zona).startOf('day');\nconst toDate = (v) => {\n  if (v === null || v === undefined || v === '') return null;\n  if (typeof v === 'number') {               // fecha serial de Excel\n    return DateTime.fromMillis(Math.round((v - 25569) * 86400000), { zone: 'utc' })\n      .setZone(zona, { keepLocalTime: true }).startOf('day');\n  }\n  const d = DateTime.fromISO(String(v).slice(0, 10), { zone: zona });\n  return d.isValid ? d.startOf('day') : null;\n};\nconst out = [];\nfor (const item of $input.all()) {\n  const s = item.json;\n  if (String(s.Estado || '').toLowerCase() !== 'activo') continue;\n  const venc = toDate(s.FechaVencimiento);\n  if (!venc) continue;\n  const dias = Math.round(venc.diff(hoy, 'days').days);\n  if (![3, 1, 0, -1].includes(dias)) continue;\n  let texto;\n  if (dias > 0) texto = `Hola ${s.Nombre} 💪 Tu plan ${s.Plan} vence en ${dias} día(s) (${venc.toFormat('dd/MM/yyyy')}). Escríbeme \"renovar\" y te mando tu link de pago.`;\n  else if (dias === 0) texto = `Hola ${s.Nombre} 💪 Tu plan ${s.Plan} vence HOY. Escríbeme \"renovar\" para seguir entrenando sin interrupciones.`;\n  else texto = `Hola ${s.Nombre}, tu plan ${s.Plan} venció ayer. ¡Te extrañamos! Escríbeme \"renovar\" y lo reactivamos al momento.`;\n  out.push({ json: { fbId: String(s.FacebookID), nombre: s.Nombre, dias, texto } });\n}\nreturn out;"
+      },
+      "id": "9f2a37e1-ab78-43b0-b0fb-8034d3c57105",
+      "name": "Filtrar vencimientos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/me/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: String($json.fbId) }, messaging_type: 'MESSAGE_TAG', tag: 'ACCOUNT_UPDATE', message: { text: `${$json.texto}`.slice(0, 2000) } }) }}",
+        "options": {}
+      },
+      "id": "83897550-2deb-480a-a3db-56ed05edcd70",
+      "name": "Messenger - Recordatorio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1) Atención al cliente 24/7 + Inscripciones (Facebook Messenger + IA)\nArriba: verificación del webhook de Meta (GET). Pon el mismo token en Meta y en el nodo *¿Token correcto?*.\nEl asistente responde dudas, recopila nombre/email/plan, guarda cada conversación en la hoja **Conversaciones**, registra al socio en **Socios** y le manda un link de pago de Stripe.\n**Edita** el mensaje de sistema del nodo *Asistente del Gym (IA)* y los precios del nodo *Calcular plan*.",
+        "height": 900,
+        "width": 2360,
+        "color": 4
+      },
+      "id": "67fe232b-c51b-4c7b-8b05-4112b6cb5778",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2) Cobros: confirmación automática\nCuando Stripe confirma el pago: se registra en **Pagos**, el socio pasa a *Activo* con fecha de vencimiento y recibe confirmación por Messenger.",
+        "height": 360,
+        "width": 1360,
+        "color": 6
+      },
+      "id": "47ba4a4c-d186-41df-b0c4-534ff9b3d9dc",
+      "name": "Nota 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3) Recordatorios de renovación\nCada día a las 9:00 revisa **Socios** y avisa a quien vence en 3 días, 1 día, hoy o ayer.\n⚠️ Messenger solo permite mensajes libres dentro de 24 h del último mensaje del cliente; fuera de eso se usa la etiqueta ACCOUNT_UPDATE, que Meta puede rechazar para recordatorios.",
+        "height": 340,
+        "width": 920,
+        "color": 5
+      },
+      "id": "5b150574-74c0-4b60-8154-bdfdd3710dc8",
+      "name": "Nota 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        1100
+      ]
+    }
+  ],
+  "connections": {
+    "Facebook - Verificar webhook (GET)": {
+      "main": [
+        [
+          {
+            "node": "¿Token correcto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Token correcto?": {
+      "main": [
+        [
+          {
+            "node": "Responder challenge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rechazar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Messenger - Mensaje recibido": {
+      "main": [
+        [
+          {
+            "node": "¿Es mensaje de texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook - Obtener nombre": {
+      "main": [
+        [
+          {
+            "node": "Datos del mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es mensaje de texto?": {
+      "main": [
+        [
+          {
+            "node": "Facebook - Obtener nombre",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Datos del mensaje": {
+      "main": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria por cliente": {
+      "ai_memory": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato de respuesta": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Asistente del Gym (IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asistente del Gym (IA)": {
+      "main": [
+        [
+          {
+            "node": "Log conversación",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "¿Quiere inscribirse?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log conversación": {
+      "main": [
+        [
+          {
+            "node": "Excel - Guardar conversación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Quiere inscribirse?": {
+      "main": [
+        [
+          {
+            "node": "Calcular plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Messenger - Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular plan": {
+      "main": [
+        [
+          {
+            "node": "Stripe - Crear link de pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stripe - Crear link de pago": {
+      "main": [
+        [
+          {
+            "node": "Datos del socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del socio": {
+      "main": [
+        [
+          {
+            "node": "Excel - Guardar socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Guardar socio": {
+      "main": [
+        [
+          {
+            "node": "Messenger - Enviar link de pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stripe - Pago recibido": {
+      "main": [
+        [
+          {
+            "node": "Datos del pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del pago": {
+      "main": [
+        [
+          {
+            "node": "Excel - Registrar pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Registrar pago": {
+      "main": [
+        [
+          {
+            "node": "Activar membresía",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Activar membresía": {
+      "main": [
+        [
+          {
+            "node": "Excel - Actualizar socio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Actualizar socio": {
+      "main": [
+        [
+          {
+            "node": "Messenger - Confirmar pago",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todos los días 9:00": {
+      "main": [
+        [
+          {
+            "node": "Excel - Leer socios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Leer socios": {
+      "main": [
+        [
+          {
+            "node": "Filtrar vencimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar vencimientos": {
+      "main": [
+        [
+          {
+            "node": "Messenger - Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Matamoros"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
